@@ -1,0 +1,6 @@
+﻿saved_models/
+__pycache__/
+*.keras
+.venv/
+.ipynb_checkpoints/
+.DS_Store
