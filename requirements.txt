@@ -1,7 +1,7 @@
-﻿keras>=3.0
-tensorflow>=2.16
+﻿torch
 numpy
 pandas
-scipy
+scikit-learn
+pyyaml
 matplotlib
 streamlit
