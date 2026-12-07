@@ -64,8 +64,11 @@ PY = f'"{sys.executable}"'
 sh(f"{PY} scripts/check_data.py --require ETTh1", cwd=REPO_DIR)
 sh(f"{PY} -m pytest -q -x", cwd=REPO_DIR)"""),
 ("code", """# GPU smoke test (labelled smoke_test; checks the CUDA code path before any long run)
+import shutil
 dev = "cpu" if not torch.cuda.is_available() else "cuda"
-sh(f"{PY} scripts/run.py --config configs/etth1.yaml --seed 2023 --pred-len 96 --smoke --device {dev} --out {os.path.join(WORK, 'runs_smoke')}", cwd=REPO_DIR)"""),
+SMOKE_OUT = os.path.join(WORK, "runs_smoke")
+shutil.rmtree(SMOKE_OUT, ignore_errors=True)          # smoke runs are throw-away; makes this cell safe to re-run
+sh(f"{PY} scripts/run.py --config configs/etth1.yaml --seed 2023 --pred-len 96 --smoke --device {dev} --out {SMOKE_OUT}", cwd=REPO_DIR)"""),
 ("code", """# the real jobs (resumable; stops starting new jobs after MAX_HOURS)
 extra = "--dry-run" if REHEARSAL else ""
 sh(f"{PY} scripts/run_queue.py --jobs {JOB_SET} --out {RUNS} --max-hours {MAX_HOURS} {extra}", cwd=REPO_DIR)"""),
