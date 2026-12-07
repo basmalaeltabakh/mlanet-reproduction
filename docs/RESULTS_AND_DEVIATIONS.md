@@ -50,6 +50,41 @@ Reading (no tuning on test data was done; the numbers below are descriptive):
 Hypotheses for H = 720, none tested yet: (a) the authors' reported number is a single favourable run or selected differently; (b) a difference in checkpoint selection or evaluation protocol (the release also reloads the best-validation checkpoint and evaluates test once, with batch size 1; its per-epoch test evaluation is logging only, so this is unlikely to explain the gap, and ours uses a larger eval batch with no change in the metric);
 (c) GPU non-determinism and the shared mLSTM's sensitivity at long horizons. These can be tested by more seeds (cheap, about 7 min per run) and by logging test at every epoch as a diagnostic only, never for selection.
 
+## M9a: ETTh2, ETTm1, ETTm2, seed 2023 only (Kaggle GPU, primary_reproduction)
+
+One seed per cell, so no variance estimate; a single run is compared with the paper's single reported number. Full table: `RESULTS_TABLE.md`.
+
+| Dataset | H | Test MSE | Test MAE | Paper | Δ MSE | Δ MAE | within ±0.005 |
+|---|---|---|---|---|---|---|---|
+| ETTh2 | 96 | 0.2652 | 0.3244 | 0.266 / 0.325 | -0.0008 | -0.0006 | yes |
+| ETTh2 | 192 | 0.3300 | 0.3686 | 0.333 / 0.371 | -0.0030 | -0.0024 | yes |
+| ETTh2 | 336 | 0.3710 | 0.4022 | 0.363 / 0.396 | +0.0080 | +0.0062 | no |
+| ETTh2 | 720 | 0.3916 | 0.4257 | 0.392 / 0.427 | -0.0004 | -0.0013 | yes |
+| ETTm1 | 96 | 0.2724 | 0.3248 | 0.280 / 0.331 | -0.0076 | -0.0062 | no |
+| ETTm1 | 192 | 0.3136 | 0.3512 | 0.321 / 0.357 | -0.0074 | -0.0058 | no |
+| ETTm1 | 336 | 0.3460 | 0.3754 | 0.354 / 0.378 | -0.0080 | -0.0026 | no |
+| ETTm1 | 720 | 0.4076 | 0.4055 | 0.411 / 0.409 | -0.0034 | -0.0035 | yes |
+| ETTm2 | 96 | 0.1544 | 0.2406 | 0.154 / 0.239 | +0.0004 | +0.0016 | yes |
+| ETTm2 | 192 | 0.2129 | 0.2819 | 0.210 / 0.280 | +0.0029 | +0.0019 | yes |
+| ETTm2 | 336 | 0.2777 | 0.3266 | 0.272 / 0.321 | +0.0057 | +0.0056 | no |
+| ETTm2 | 720 | 0.3571 | 0.3802 | 0.352 / 0.375 | +0.0051 | +0.0052 | no |
+
+## Summary over the 16 ETT configurations (seed 2023 only, consistent basis)
+
+- 8 of 16 are within ±0.005 on both metrics. Mean |Δ MSE| = 0.0047, mean |Δ MAE| = 0.0033, largest single gap 0.0098 (ETTh1, H = 336, seed 2023).
+- Mean signed Δ MSE = +0.0009: there is no overall bias towards being better or worse than the paper. ETTm1 is consistently better than the paper (3 of 4 horizons by 0.007 to 0.008);
+  ETTm2 at H = 336 and 720 is slightly worse (+0.005 to +0.006); ETTh2 at H = 336 is worse (+0.008).
+- Using the 3-seed mean for ETTh1 instead (M8), 9 of 16 are within the target.
+- Not investigated: the causes of the individual gaps. The paper does not say how many runs its numbers average (Table 2 protocols are also unequal across models), so a single run is not a like-for-like comparison.
+  No hyperparameter or checkpoint was selected using test results. Per the pre-agreed rule, gaps above 0.005 are documented here, not tuned away.
+- Cost measured on a free Kaggle GPU: ETTh runs about 3.4 to 18 minutes, ETTm runs about 31 to 34 minutes, peak GPU memory about 0.82 GB (ETTh) and 3.8 GB (ETTm).
+
+## Not done (stated explicitly)
+- Electricity and Traffic (data checked locally, not run: memory and time unmeasured on the free tier).
+- Weather (job set `weather` prepared; paper values for Weather not recorded in this repo, so no delta is computed).
+- Ablations A1 to A5, the PRformer control, and the isolated oracle comparison with the authors' code (M6).
+- Multi-seed runs for ETTh2/ETTm1/ETTm2.
+
 ## Deviations from the authors' training script (all deliberate, documented)
 - Test is evaluated once, on the best-validation checkpoint (the release evaluates test every epoch with batch 1).
 - GPU runs are not bitwise deterministic. A run resumed from `last.pt` on GPU will not match an uninterrupted run bit for bit.
@@ -57,4 +92,4 @@ Hypotheses for H = 720, none tested yet: (a) the authors' reported number is a s
 - `git.commit` is `unknown` in cloud runs (the bundle has no `.git`); `config_sha256` identifies the configuration.
 
 ## Open
-- M9: other datasets (data present and checked: Weather, Electricity, Traffic, ETTh2, ETTm1, ETTm2). M6: oracle comparison with the authors' model.
+- Weather, Electricity, Traffic runs. M6: oracle comparison with the authors' model. M10 ablations.

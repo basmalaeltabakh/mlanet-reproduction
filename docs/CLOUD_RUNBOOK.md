@@ -2,7 +2,7 @@
 
 **Budget: $0.** Use only the free tiers. Never enable paid compute, subscriptions, Colab Pro, or Kaggle/Google billing. If a free quota runs out, stop and wait for it to reset or move to the other free option.
 
-Status of this document: **static plan**. Nothing here has been executed yet; platform limits below are what we expect and **must be checked on the platform before relying on them** (they change; we did not verify current values).
+Status of this document: **used in practice** for the ETT runs on Kaggle (free GPU, 2026-12). Platform quotas and limits below were still not verified against the platform; check them before relying on them.
 
 ## 0. What a cloud run must satisfy (requirements on our code, to be built in M5)
 - `scripts/run.py --config configs/<name>.yaml --seed <s> --out runs/` is the only entry point.

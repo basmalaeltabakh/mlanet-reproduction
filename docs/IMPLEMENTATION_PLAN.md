@@ -130,7 +130,7 @@ Without permission: only static equivalence arguments plus the recurrent/paralle
 | M6 | Oracle validation (if authorised) | weight-loading agreement table complete |
 | M7 | ETTh1-96, seed 2023 | **DONE (Kaggle GPU)**: primary 0.3557/0.3813 (Δ +0.0057/+0.0013), 8/8 optional 0.3554/0.3810; see docs/RESULTS_AND_DEVIATIONS.md |
 | M8 | ETTh1 all H × 3 seeds | **DONE (Kaggle GPU)**: mean ± std in docs/RESULTS_AND_DEVIATIONS.md; H=96/192/336 within ±0.005, H=720 not |
-| M9 | Remaining datasets (cloud) | full Table 2/3 comparison |
+| M9 | other datasets | **PARTIAL**: ETTh2, ETTm1, ETTm2 done (seed 2023); Weather prepared; Electricity and Traffic not run |
 | M10 | Ablations A1–A4 (+ optional control) | ablation table |
 | M11 | Final report | reproduction report with all discrepancy entries |
 
