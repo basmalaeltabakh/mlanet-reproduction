@@ -47,7 +47,7 @@ Reading (no tuning on test data was done; the numbers below are descriptive):
 - Status: ETTh1 is reproduced to within ±0.005 for H = 96, 192, 336 under the released-code configuration; H = 720 is not, and the cause is not yet identified.
   This is not a claim of paper-level reproduction for the whole paper.
 
-Hypotheses for H = 720, none tested yet: (a) the authors' reported number is a single favourable run or selected differently; (b) the released script evaluates test every epoch, which differs from our single evaluation at the best-validation checkpoint;
+Hypotheses for H = 720, none tested yet: (a) the authors' reported number is a single favourable run or selected differently; (b) a difference in checkpoint selection or evaluation protocol (the release also reloads the best-validation checkpoint and evaluates test once, with batch size 1; its per-epoch test evaluation is logging only, so this is unlikely to explain the gap, and ours uses a larger eval batch with no change in the metric);
 (c) GPU non-determinism and the shared mLSTM's sensitivity at long horizons. These can be tested by more seeds (cheap, about 7 min per run) and by logging test at every epoch as a diagnostic only, never for selection.
 
 ## Deviations from the authors' training script (all deliberate, documented)
