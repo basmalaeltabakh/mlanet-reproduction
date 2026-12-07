@@ -1,2 +1,4 @@
-# Only for the placeholder Streamlit app in app/ (untouched, out of scope for the reproduction).
-streamlit
+# Presentation app in ui/ (run from the repo root: streamlit run ui/streamlit_app.py).
+# Needs the project requirements too (pandas, numpy, PyYAML); the app only reads runs/*/metrics.json and never loads a model.
+# The empty placeholder app in app/ is untouched.
+streamlit>=1.68

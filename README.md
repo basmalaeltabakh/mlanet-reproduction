@@ -12,6 +12,10 @@ using a single seed (2023); 9 of 16 when ETTh1 uses its 3-seed mean. Mean |Δ MS
 Weather, Electricity, Traffic, ablations and the oracle comparison with the authors' code were **not** run. No paper-level reproduction is claimed.
 Details, per-seed values and deviations: `docs/RESULTS_AND_DEVIATIONS.md`; generated table: `docs/RESULTS_TABLE.md`.
 
+## Presentation app
+`streamlit run ui/streamlit_app.py` (after `pip install -r requirements-app.txt`) opens a four-page walkthrough: the paper and its venue, the model idea,
+our results against the paper's Table 3, and the analysis. It reads `runs/*/metrics.json`; no data or checkpoints are needed.
+
 ## Layout
 | Path | Content |
 |---|---|
@@ -20,6 +24,7 @@ Details, per-seed values and deviations: `docs/RESULTS_AND_DEVIATIONS.md`; gener
 | `scripts/` | `run.py` (single run), `run_queue.py` (resumable job sets), `aggregate.py`, `check_data.py`, Kaggle notebook/bundle builders |
 | `tests/` | 141 CPU tests (shapes, maths of the mLSTM, data protocol, resume, queue) |
 | `runs/` | per-run `config.yaml`, `log.csv`, `metrics.json` (checkpoints are git-ignored) |
+| `ui/` | Streamlit presentation app |
 | `docs/` | analysis, architecture, hyperparameters, decisions, plan, runbook, results |
 | `data/DATASETS.md` | provenance, licence and SHA-256 of datasets (the data itself is not committed) |
 
