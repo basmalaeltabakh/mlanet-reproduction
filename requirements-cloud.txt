@@ -1,0 +1,5 @@
+# For Kaggle/Colab: torch is preinstalled (CUDA build) - do not reinstall it.
+numpy
+pandas
+PyYAML
+pytest

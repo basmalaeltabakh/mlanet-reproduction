@@ -1,0 +1,26 @@
+# ETTh2. Values from the released scripts (docs/HYPERPARAMETER_REFERENCE.md sections 3-4).
+data:
+  name: ETTh2
+  root: data/ETT-small
+  file: ETTh2.csv
+  seq_len: 720
+  pred_len: 96            # overridden with --pred-len 96/192/336/720
+  target: OT
+model:
+  d_model: 512
+  conv_windows: [24, 48, 72, 144]
+  context_length: 512
+  # primary reproduction defaults: 4 heads / block 4, shared mLSTM, flat-reshape AECCM, released wiring
+train:
+  optimizer: adam
+  lr: 1.0e-4
+  lr_schedule: type3
+  batch_size: 256
+  epochs: 200
+  patience: 30
+  early_stop_start_epoch: 5
+  loss: mae
+  seed: 2023
+eval:
+  batch_size: 256
+evidence: primary_reproduction

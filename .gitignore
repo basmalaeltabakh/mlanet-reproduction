@@ -1,12 +1,17 @@
-﻿saved_models/
+saved_models/
 __pycache__/
 *.keras
 .venv/
 .ipynb_checkpoints/
 .DS_Store
 
-data/
+data/*
+!data/DATASETS.md
 checkpoints/
 __pycache__/
 *.pt
 .venv/
+runs/**/*.pt
+.pytest_cache/
+*.log
+dist/
