@@ -38,6 +38,10 @@ def job_sets() -> dict[str, list[dict]]:
         "etth1_all": [job("configs/etth1.yaml", h, seed=s) for s in (2023, 2024, 2025) for h in HORIZONS],
         # M9a: the other ETT sets, primary seed only
         "ett_rest": [job(f"configs/{c}.yaml", h) for c in ett[1:] for h in HORIZONS],
+        # optional_experiment: 8 heads / block 8 (the Table 4 parameter hypothesis) on the remaining ETTh1 horizons, seed 2023
+        "h8b8_rest": [job("configs/etth1.yaml", h, tag="h8b8", evidence="optional_experiment", sets=H8B8) for h in HORIZONS[1:]],
+        # M9b: Weather (needs data/weather/weather.csv attached as a private dataset), primary seed only
+        "weather": [job("configs/weather.yaml", h) for h in HORIZONS],
     }
 
 

@@ -16,7 +16,7 @@ To continue an interrupted job-set in a new session, attach the previous output 
 INPUT = os.environ.get("MLANET_INPUT", "/kaggle/input")
 WORK = os.environ.get("MLANET_WORK", "/kaggle/working")
 REHEARSAL = os.environ.get("MLANET_REHEARSAL") == "1"      # local dry rehearsal: CPU allowed, no long training
-JOB_SET = os.environ.get("MLANET_JOB_SET", "m7")           # m7 | etth1_all | ett_rest (comma-separated allowed)
+JOB_SET = os.environ.get("MLANET_JOB_SET", "m7")           # m7 | etth1_all | ett_rest | h8b8_rest | weather (comma-separated allowed)
 MAX_HOURS = float(os.environ.get("MLANET_MAX_HOURS", "8"))
 
 def sh(cmd, cwd=None):
@@ -51,6 +51,12 @@ for name in ("ETTh1", "ETTh2", "ETTm1", "ETTm2"):
     if h:
         shutil.copy2(h[0], data_dir)
     print(name, "found" if h else "missing")
+
+wh = find("weather.csv")                                    # optional: only for JOB_SET = weather
+if wh:
+    os.makedirs(os.path.join(REPO_DIR, "data", "weather"), exist_ok=True)
+    shutil.copy2(wh[0], os.path.join(REPO_DIR, "data", "weather"))
+print("weather.csv", "found" if wh else "not attached (only needed for JOB_SET = weather)")
 
 RUNS = os.path.join(WORK, "runs")
 os.makedirs(RUNS, exist_ok=True)
