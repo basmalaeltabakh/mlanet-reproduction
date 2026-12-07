@@ -1,0 +1,58 @@
+data:
+  name: ETTh1
+  root: data/ETT-small
+  file: ETTh1.csv
+  seq_len: 720
+  pred_len: 336
+  target: OT
+  features: M
+model:
+  d_model: 512
+  conv_windows:
+  - 24
+  - 48
+  - 72
+  - 144
+  context_length: 512
+train:
+  optimizer: adam
+  lr: 0.0001
+  lr_schedule: type3
+  batch_size: 256
+  epochs: 300
+  patience: 50
+  early_stop_start_epoch: 5
+  loss: mae
+  seed: 2024
+  amp: false
+eval:
+  batch_size: 256
+evidence: primary_reproduction
+tag: ''
+limits: {}
+model_resolved:
+  seq_len: 720
+  pred_len: 336
+  enc_in: 7
+  d_model: 512
+  conv_windows:
+  - 24
+  - 48
+  - 72
+  - 144
+  pre_conv_channels: 128
+  rnn_mix_temperature: 0.002
+  pre_mix_mode: released
+  mlstm_num_heads: 4
+  mlstm_qkv_block: 4
+  mlstm_conv_kernel: 8
+  mlstm_proj_factor: 1.0
+  mlstm_bias: true
+  mlstm_dropout: 0.4
+  share_weights: true
+  aeccm_mode: flat_reshape
+  aeccm_inplanes: 8
+  aeccm_ratio: 0.5
+  wiring: released
+  final_dropout: 0.4
+  context_length: 512

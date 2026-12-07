@@ -4,5 +4,8 @@ Standardised scale; paper = Table 3 (mLANet). Δ = ours − paper, computed on t
 
 | Dataset | H | Evidence | Tag | n | Seeds | MSE | MAE | Paper MSE/MAE | Δ MSE | Δ MAE | within ±0.005 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| ETTh1 | 96 | primary_reproduction | - | 1 | 2023 | 0.3557 | 0.3813 | 0.350/0.380 | +0.0057 | +0.0013 | no |
+| ETTh1 | 96 | primary_reproduction | - | 3 | 2023,2024,2025 | 0.3535 ± 0.0022 | 0.3813 ± 0.0008 | 0.350/0.380 | +0.0035 | +0.0013 | yes |
 | ETTh1 | 96 | optional_experiment | h8b8 | 1 | 2023 | 0.3554 | 0.3810 | 0.350/0.380 | +0.0054 | +0.0010 | no |
+| ETTh1 | 192 | primary_reproduction | - | 3 | 2023,2024,2025 | 0.3951 ± 0.0013 | 0.4091 ± 0.0016 | 0.392/0.407 | +0.0031 | +0.0021 | yes |
+| ETTh1 | 336 | primary_reproduction | - | 3 | 2023,2024,2025 | 0.4289 ± 0.0043 | 0.4318 ± 0.0029 | 0.424/0.428 | +0.0049 | +0.0038 | yes |
+| ETTh1 | 720 | primary_reproduction | - | 3 | 2023,2024,2025 | 0.4596 ± 0.0141 | 0.4743 ± 0.0129 | 0.446/0.464 | +0.0136 | +0.0103 | no |

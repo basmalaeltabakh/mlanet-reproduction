@@ -1,0 +1,30 @@
+{
+  "evidence": "primary_reproduction",
+  "dataset": "ETTh1",
+  "pred_len": 96,
+  "seed": 2025,
+  "tag": "",
+  "test_mse": 0.3534975690564083,
+  "test_mae": 0.3821321926390241,
+  "best_epoch": 32,
+  "best_val_mae": 0.560549196600914,
+  "best_checkpoint_fallback": false,
+  "epochs_run": 82,
+  "early_stopped": true,
+  "parameters": 1620468,
+  "seconds_per_train_step": 0.024573001757308827,
+  "estimated_seconds_per_full_epoch": 0.7371900527192649,
+  "train_steps_per_full_epoch": 30,
+  "wall_seconds_this_session": 486.1333822759998,
+  "device": "cuda",
+  "torch": "2.11.0+cu130",
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "peak_cuda_mem_bytes": 828101632,
+  "git": {
+    "commit": "unknown",
+    "dirty": false
+  },
+  "config_sha256": "9936eb502b53d4afcf09d4d3473bb9bc6908ec7e999d39366de0b0b619be620b",
+  "limits": {}
+}

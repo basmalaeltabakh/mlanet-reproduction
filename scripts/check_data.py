@@ -86,9 +86,13 @@ def check(name: str, seq_len: int, pred_len: int) -> tuple[str, list[str]]:
         problems.append("non-finite values present")
     dates = pd.to_datetime(df["date"])
     steps = dates.diff().dropna().dt.total_seconds().div(60)
-    if not (steps == freq).all():
+    bad = int((steps != freq).sum())
+    if bad and bad / len(steps) > 1e-3:
         uniq = steps.value_counts().head(3).to_dict()
         problems.append(f"sampling not constant at {freq} min; most common steps (min): {uniq}")
+    elif bad:
+        # a handful of irregular timestamps (e.g. the Weather benchmark file) do not matter: splits are by row index
+        info.append(f"NOTE: {bad} irregular timestamp step(s) of {len(steps)}; splits are row-based so this is harmless")
     else:
         info.append(f"constant {freq}-minute sampling")
     sl = split_slices(kind, df.shape[0], seq_len)

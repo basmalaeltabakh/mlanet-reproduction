@@ -129,7 +129,7 @@ Without permission: only static equivalence arguments plus the recurrent/paralle
 | M5 | Data + trainer + smoke — **DONE (unit tests + one `smoke_test` run; not a reproduction result)** | `src/data.py`, `src/metrics.py`, `src/train.py`, `scripts/run.py`, 7 dataset configs; 136 tests green (resume reproduces an uninterrupted run exactly; no split leakage; evidence-label guards). Smoke run `runs/ETTh1_H96_seed2023_smoke` (batch 32, 2 epochs, 25 train / 20 eval batches, CPU): params 1,620,468 on the real data, train MAE 0.580→0.528, **0.27 s per train step at batch 32**, i.e. ≈ 66 s for a full training epoch (7,825 windows) on this CPU. Its test MSE/MAE (0.394/0.417) come from a 20-batch subset after 50 steps and carry no information about reproduction |
 | M6 | Oracle validation (if authorised) | weight-loading agreement table complete |
 | M7 | ETTh1-96, seed 2023 | **DONE (Kaggle GPU)**: primary 0.3557/0.3813 (Δ +0.0057/+0.0013), 8/8 optional 0.3554/0.3810; see docs/RESULTS_AND_DEVIATIONS.md |
-| M8 | ETTh1 all H × 3 seeds | mean ± std table |
+| M8 | ETTh1 all H × 3 seeds | **DONE (Kaggle GPU)**: mean ± std in docs/RESULTS_AND_DEVIATIONS.md; H=96/192/336 within ±0.005, H=720 not |
 | M9 | Remaining datasets (cloud) | full Table 2/3 comparison |
 | M10 | Ablations A1–A4 (+ optional control) | ablation table |
 | M11 | Final report | reproduction report with all discrepancy entries |
