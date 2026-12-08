@@ -25,6 +25,7 @@ our results against the paper's Table 3, and the analysis. It reads `runs/*/metr
 | `tests/` | 141 CPU tests (shapes, maths of the mLSTM, data protocol, resume, queue) |
 | `runs/` | per-run `config.yaml`, `log.csv`, `metrics.json` (checkpoints are git-ignored) |
 | `ui/` | Streamlit presentation app |
+| `notebooks/mlanet_report.ipynb` | explained, executed report notebook (start here) |
 | `docs/` | analysis, architecture, hyperparameters, decisions, plan, runbook, results |
 | `data/DATASETS.md` | provenance, licence and SHA-256 of datasets (the data itself is not committed) |
 
