@@ -1,4 +1,5 @@
 """Tests for the cloud job queue (no training is run)."""
+import sys
 import importlib.util
 from pathlib import Path
 
@@ -60,3 +61,20 @@ def test_compare_row_flags_only_large_deltas():
     assert "paper" not in rq.compare_row(_m(evidence="smoke_test"))
     assert "paper" not in rq.compare_row(_m(dataset="NoSuchDataset"))      # no paper reference recorded -> no comparison
     assert "paper 0.139/0.179" in rq.compare_row(_m(dataset="Weather", pred_len=96, test_mse=0.139, test_mae=0.179))
+
+
+def test_failing_job_does_not_stop_the_queue(tmp_path, monkeypatch, capsys):
+    calls = []
+
+    def fake_run(cfg, out, resume=True, device="auto"):
+        calls.append(cfg["data"]["pred_len"])
+        if cfg["data"]["pred_len"] == 192:
+            raise FileNotFoundError("no such csv")
+        return _m(pred_len=cfg["data"]["pred_len"])
+
+    monkeypatch.setattr(rq, "run_experiment", fake_run)
+    monkeypatch.setattr(rq, "job_sets", lambda: {"x": [rq.job("configs/etth1.yaml", h) for h in (96, 192, 336)]})
+    monkeypatch.setattr(sys, "argv", ["run_queue.py", "--jobs", "x", "--out", str(tmp_path)])
+    assert rq.main() == 1                                     # a failure is reported through the exit code
+    assert calls == [96, 192, 336]                           # but the jobs after it still ran
+    assert "FAILED" in capsys.readouterr().out

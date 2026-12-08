@@ -102,19 +102,30 @@ def main() -> int:
         return 0
 
     t0 = time.time()
-    results = []
+    results, failures = [], []
     for i, j in enumerate(queue, 1):
         status = run_status(j, out)
         if status != "done" and (time.time() - t0) > a.max_hours * 3600:
             print(f"time budget of {a.max_hours} h used up; stopping before job {i}. Re-run to continue.")
             break
         print(f"\n=== job {i}/{len(queue)}: {status} ===", flush=True)
-        m = run_experiment(build_config(j), out, resume=True, device=a.device)
+        try:
+            m = run_experiment(build_config(j), out, resume=True, device=a.device)
+        except Exception as e:
+            msg = f"{j['config']} H={j['pred_len']} seed={j['seed']} tag={j['tag'] or '-'}: {type(e).__name__}: {e}"
+            print(f"!!! job {i} FAILED, continuing with the next one: {msg}", flush=True)
+            failures.append(msg)
+            continue
         results.append(m)
         print(compare_row(m), flush=True)
     print("\n=== summary of this session ===")
     for m in results:
         print(compare_row(m))
+    if failures:
+        print("\n!!! failed jobs:")
+        for f in failures:
+            print("  -", f)
+        return 1
     return 0
 
 
