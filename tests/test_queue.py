@@ -58,4 +58,5 @@ def test_compare_row_flags_only_large_deltas():
     assert "investigate" not in rq.compare_row(_m())
     assert "investigate" in rq.compare_row(_m(test_mse=0.40))
     assert "paper" not in rq.compare_row(_m(evidence="smoke_test"))
-    assert "paper" not in rq.compare_row(_m(dataset="Weather"))
+    assert "paper" not in rq.compare_row(_m(dataset="NoSuchDataset"))      # no paper reference recorded -> no comparison
+    assert "paper 0.139/0.179" in rq.compare_row(_m(dataset="Weather", pred_len=96, test_mse=0.139, test_mae=0.179))

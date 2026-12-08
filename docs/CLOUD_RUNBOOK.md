@@ -47,3 +47,19 @@ Each run's `metrics.json` is labelled `"evidence": "primary_reproduction"` or `"
 - [ ] `check_data.py` passes for the datasets about to be used.
 - [ ] Output directory is persistent (Kaggle working dir committed / Drive).
 - [ ] No paid add-ons enabled.
+
+## Job sets (set `JOB_SET` in the first notebook cell; comma-separated lists run one after the other)
+
+| Job set | Runs | Purpose | Time (estimate from measured speed, not a measurement) |
+|---|---|---|---|
+| `m7` | ETTh1-96 primary + 8/8 | first result | done |
+| `etth1_all` | ETTh1, 4 horizons x 3 seeds | M8 | done |
+| `ett_rest` | ETTh2, ETTm1, ETTm2, seed 2023 | M9a | done |
+| `h8b8_rest` | 8 heads / block 8 on ETTh1 192, 336, 720 | optional experiment | about 5 min per run |
+| `weather` | Weather, 4 horizons (needs `weather.csv` attached) | M9b | roughly 10 to 30 min per run |
+| `etth2_seeds` | ETTh2, seeds 2024 and 2025, 4 horizons | variance estimate | about 4 min per run |
+| `electricity_96`, `traffic_96` | one 96-horizon probe each (needs the CSV attached) | measure time and GPU memory before a full set | unknown until measured |
+| `electricity`, `traffic` | 4 horizons each | M9d | unknown until the probe has run |
+
+Weather, Electricity and Traffic paper values (Table 2) are in `src/paper_results.py`, so the queue prints gaps for them too.
+Attach the CSV as a private Dataset (any name): the notebook looks for `weather.csv`, `electricity.csv` and `traffic.csv` under `/kaggle/input`.

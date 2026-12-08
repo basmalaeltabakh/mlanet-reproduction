@@ -42,6 +42,13 @@ def job_sets() -> dict[str, list[dict]]:
         "h8b8_rest": [job("configs/etth1.yaml", h, tag="h8b8", evidence="optional_experiment", sets=H8B8) for h in HORIZONS[1:]],
         # M9b: Weather (needs data/weather/weather.csv attached as a private dataset), primary seed only
         "weather": [job("configs/weather.yaml", h) for h in HORIZONS],
+        # M9c: more seeds for ETTh2 (cheap: a few minutes per run)
+        "etth2_seeds": [job("configs/etth2.yaml", h, seed=sd) for sd in (2024, 2025) for h in HORIZONS],
+        # M9d: Electricity and Traffic. The 96-horizon probes come first: they measure time and GPU memory before a full set is started.
+        "electricity_96": [job("configs/electricity.yaml", 96)],
+        "traffic_96": [job("configs/traffic.yaml", 96)],
+        "electricity": [job("configs/electricity.yaml", h) for h in HORIZONS],
+        "traffic": [job("configs/traffic.yaml", h) for h in HORIZONS],
     }
 
 
