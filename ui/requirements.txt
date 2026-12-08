@@ -1,0 +1,5 @@
+# Dependencies for deploying the presentation app (entrypoint: ui/streamlit_app.py).
+# The app only reads runs/*/metrics.json and runs/*/log.csv, so it needs no torch.
+streamlit>=1.68
+pandas
+numpy

@@ -16,6 +16,11 @@ Details, per-seed values and deviations: `docs/RESULTS_AND_DEVIATIONS.md`; gener
 `streamlit run ui/streamlit_app.py` (after `pip install -r requirements-app.txt`) opens a four-page walkthrough: the paper and its venue, the model idea,
 our results against the paper's Table 3, and the analysis. It reads `runs/*/metrics.json`; no data or checkpoints are needed.
 
+### Deploying the app (Streamlit Community Cloud)
+1. Push the repository to GitHub (the app reads only `runs/*/metrics.json` and `runs/*/log.csv`, which are committed; no data or checkpoints are needed).
+2. On [share.streamlit.io](https://share.streamlit.io) choose *New app*, pick this repository and branch `main`, and set **Main file path** to `ui/streamlit_app.py`.
+3. Dependencies come from `ui/requirements.txt` (streamlit, pandas, numpy; no torch). A private repository can be deployed if you authorise Streamlit to read it; check the current free-tier limits.
+
 ## Layout
 | Path | Content |
 |---|---|

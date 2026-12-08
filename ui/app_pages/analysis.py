@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 
-from lib import comparison, load_runs
+from lib import EXTRA_PARAMS_8_8, HORIZONS, PAPER_TABLE4_ETTH1, comparison, load_runs, lr_type3
 
 runs = load_runs()
 
@@ -23,6 +23,20 @@ st.markdown(
     "chosen by early stopping varies a lot (best epoch from 5 to 129 across runs).\n"
     "4. **The paper and its own code disagree in many places.** We followed the code, and list the differences below."
 )
+
+if not runs.empty:
+    per = cmp_.groupby("dataset").agg(mse=("d_mse", lambda x: x.abs().mean()), mae=("d_mae", lambda x: x.abs().mean())).reset_index()
+    per.columns = ["dataset", "Mean |gap| MSE", "Mean |gap| MAE"]
+    st.echarts_chart(
+        {"legend": {}, "tooltip": {"trigger": "axis", "valueFormatter": "%.4f"}, "dataset": {"source": per},
+         "xAxis": {"type": "category"}, "yAxis": {"name": "mean |gap| to the paper"},
+         "series": [{"type": "bar", "encode": {"x": "dataset", "y": "Mean |gap| MSE"},
+                     "markLine": {"silent": True, "symbol": "none", "data": [{"yAxis": 0.005}]}},
+                    {"type": "bar", "encode": {"x": "dataset", "y": "Mean |gap| MAE"}}]},
+        height=300,
+        alt="Average absolute gap to the paper per dataset, seed 2023: ETTh2 and ETTm2 are closest, ETTm1 and ETTh1 further, all within about 0.01",
+    )
+    st.caption("Average distance from the paper's Table 3 per dataset (seed 2023, all four horizons). The dashed line is 0.005.")
 
 st.subheader("Paper versus released code")
 st.write("We found 13 places where the paper's text, figures or tables do not match what the released code does.")
@@ -60,6 +74,28 @@ st.markdown(
     "almost the same error. This remains an open question: we did not change the architecture to force a match."
 )
 
+prim44 = runs[(runs["dataset"] == "ETTh1") & (runs["evidence"] == "primary_reproduction") & (runs["seed"] == 2023)].set_index("pred_len")["params"]
+if not prim44.empty:
+    pc = pd.DataFrame({
+        "horizon": [str(h) for h in HORIZONS],
+        "Paper (Table 4)": [PAPER_TABLE4_ETTH1[h] for h in HORIZONS],
+        "Ours 4/4 (measured)": [round(prim44[h] / 1e6, 3) for h in HORIZONS],
+        "Ours 8/8 (4/4 + 18,440)": [round((prim44[h] + EXTRA_PARAMS_8_8) / 1e6, 3) for h in HORIZONS],
+    })
+    st.echarts_chart(
+        {
+            "legend": {},
+            "tooltip": {"trigger": "axis", "valueFormatter": "%.3f"},
+            "dataset": {"source": pc},
+            "xAxis": {"type": "category", "name": "horizon"},
+            "yAxis": {"name": "parameters (millions)", "min": 1.5},
+            "series": [{"type": "bar", "encode": {"x": "horizon", "y": c}} for c in pc.columns[1:]],
+        },
+        height=340,
+        alt="ETTh1 model size in millions of parameters per horizon: the paper's Table 4 sits with the 8 heads variant, about 0.02 above the 4 heads setting",
+    )
+    st.caption("4/4 is measured from our runs. 8/8 adds exactly 18,440 parameters at every horizon (measured at horizon 96, and for the other horizons in the report notebook).")
+
 st.subheader("Cost on a free GPU")
 if not runs.empty:
     cost = (runs[runs["evidence"] == "primary_reproduction"].groupby("dataset")
@@ -70,6 +106,42 @@ if not runs.empty:
                                 "avg_minutes": st.column_config.NumberColumn("Average minutes per run", format="%.1f"),
                                 "peak_gb": st.column_config.NumberColumn("Peak GPU memory (GB)", format="%.2f")},
                  alt="Average training minutes per run and peak GPU memory for each dataset")
+    c1, c2 = st.columns(2, gap="large")
+    with c1:
+        st.echarts_chart(
+            {"tooltip": {"trigger": "axis", "valueFormatter": "%.1f"},
+             "dataset": {"source": cost[["dataset", "avg_minutes"]]},
+             "xAxis": {"type": "category"}, "yAxis": {"name": "minutes per run"},
+             "series": [{"type": "bar", "encode": {"x": "dataset", "y": "avg_minutes"}}]},
+            height=280,
+            alt="Average training minutes per run on the free GPU: the 15-minute ETTm datasets take several times longer than the hourly ETTh datasets")
+    with c2:
+        st.echarts_chart(
+            {"tooltip": {"trigger": "axis", "valueFormatter": "%.2f"},
+             "dataset": {"source": cost[["dataset", "peak_gb"]]},
+             "xAxis": {"type": "category"}, "yAxis": {"name": "peak GPU memory (GB)"},
+             "series": [{"type": "bar", "encode": {"x": "dataset", "y": "peak_gb"}}]},
+            height=280,
+            alt="Peak GPU memory per dataset: about 0.8 GB for ETTh and about 3.8 GB for ETTm")
+
+st.subheader("Training recipe")
+c1, c2 = st.columns(2, gap="large")
+with c1:
+    st.markdown(
+        "- **Optimiser:** Adam, base learning rate 1e-4 (5e-4 for Electricity).\n"
+        "- **Loss:** MAE on the standardised scale.\n"
+        "- **Schedule:** constant for 3 epochs, then x0.9 per epoch (`type3`).\n"
+        "- **Early stopping:** on validation MAE, patience 50 for ETTh1, counting from epoch 5 (epoch 1 for Weather); a tie counts as an improvement.\n"
+        "- **Test:** once, on the best-validation checkpoint."
+    )
+with c2:
+    lr = pd.DataFrame({"epoch": list(range(1, 101)), "lr": [lr_type3(1e-4, e) for e in range(1, 101)]})
+    st.echarts_chart(
+        {"tooltip": {"trigger": "axis"}, "dataset": {"source": lr},
+         "xAxis": {"type": "value", "name": "epoch", "min": 1}, "yAxis": {"type": "log", "name": "learning rate"},
+         "series": [{"type": "line", "showSymbol": False, "encode": {"x": "epoch", "y": "lr"}}]},
+        height=260,
+        alt="The type3 learning-rate schedule: flat for three epochs, then falling by ten percent per epoch")
 
 st.subheader("How we kept it honest")
 st.markdown(

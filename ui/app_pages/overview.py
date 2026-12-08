@@ -78,6 +78,17 @@ else:
     m.metric("Configurations within ±0.005 of the paper", f"{int(cmp_['within'].sum())} of {len(cmp_)}", border=True,
              help="Both MSE and MAE must be within 0.005. ETTh1 uses its 3-seed mean.")
     m.metric("Mean |gap| in MSE", f"{cmp_['d_mse'].abs().mean():.4f}", border=True)
+    cnt = cmp_.assign(inside=cmp_["within"].astype(int), outside=(~cmp_["within"]).astype(int)).groupby("dataset")[["inside", "outside"]].sum().reset_index()
+    cnt.columns = ["dataset", "Within ±0.005", "Outside ±0.005"]
+    st.echarts_chart(
+        {"legend": {}, "tooltip": {"trigger": "axis"}, "dataset": {"source": cnt},
+         "xAxis": {"type": "category"}, "yAxis": {"name": "horizons (of 4)", "max": 4, "interval": 1},
+         "series": [{"type": "bar", "stack": "n", "encode": {"x": "dataset", "y": "Within ±0.005"}},
+                    {"type": "bar", "stack": "n", "encode": {"x": "dataset", "y": "Outside ±0.005"}}]},
+        height=280,
+        alt="For each ETT dataset, how many of the four horizons are within 0.005 of the paper on both metrics",
+    )
+    st.caption("Per dataset, how many of the four horizons land within 0.005 of the paper on both metrics (ETTh1 as 3-seed mean).")
     st.info(
         "Weather, Electricity and Traffic were not run, and no paper-level reproduction is claimed. "
         "See the *Analysis* page for the full list of what is missing.",
