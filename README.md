@@ -13,6 +13,8 @@ Weather, Electricity, Traffic, ablations and the oracle comparison with the auth
 Details, per-seed values and deviations: `docs/RESULTS_AND_DEVIATIONS.md`; generated table: `docs/RESULTS_TABLE.md`.
 
 ## Presentation app
+Live: **https://mlanet.streamlit.app/**
+
 `streamlit run ui/streamlit_app.py` (after `pip install -r requirements-app.txt`) opens a four-page walkthrough: the paper and its venue, the model idea,
 our results against the paper's Table 3, and the analysis. It reads `runs/*/metrics.json`; no data or checkpoints are needed.
 

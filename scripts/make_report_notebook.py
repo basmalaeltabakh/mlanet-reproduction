@@ -28,6 +28,8 @@ md(r'''
 **Paper:** *mLANet: An efficient recurrent neural network for long-term time series forecasting*, Jihua Jiang, Bin Jiang, Yong Wang, Duoqian Miao,
 *Knowledge-Based Systems* 325 (2025) 113971, [doi:10.1016/j.knosys.2025.113971](https://doi.org/10.1016/j.knosys.2025.113971).
 
+**Live presentation app:** [mlanet.streamlit.app](https://mlanet.streamlit.app/) (the paper, the idea, our results against the paper, and the analysis, with interactive charts).
+
 This notebook documents the whole project in one place: what the paper claims, how the model works, how we implemented it independently in PyTorch,
 how we checked the implementation, how we trained it, how our numbers compare with the paper's, and what we could not do.
 Code cells are live: they import the project's own code from `src/` and read the real run results from `runs/`, so every number printed here is computed, not typed in.
