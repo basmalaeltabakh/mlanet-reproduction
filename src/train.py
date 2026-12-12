@@ -29,7 +29,7 @@ from src.model import MLANet, ModelConfig
 
 REPO = Path(__file__).resolve().parents[1]
 PRIMARY_MODEL = {
-    "share_weights": True, "aeccm_mode": "flat_reshape", "wiring": "released", "pre_mix_mode": "released",
+    "share_weights": True, "use_aeccm": True, "aeccm_mode": "flat_reshape", "wiring": "released", "pre_mix_mode": "released",
     "mlstm_num_heads": 4, "mlstm_qkv_block": 4,
 }
 EVIDENCE_LABELS = {"primary_reproduction", "optional_experiment", "smoke_test", "runtime_validation", "static_analysis"}
@@ -197,7 +197,9 @@ def run_experiment(cfg: dict, out_root: str | Path = "runs", resume: bool = Fals
     if (out / "last.pt").exists() and not resume:
         raise FileExistsError(f"{out} holds an unfinished run; pass resume=True to continue it")
     out.mkdir(parents=True, exist_ok=True)
-    dev = torch.device("cuda" if (device == "auto" and torch.cuda.is_available()) else ("cpu" if device == "auto" else device))
+    if device == "auto":
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+    dev = torch.device(device)
 
     seed_all(t["seed"])
     root = Path(d["root"])

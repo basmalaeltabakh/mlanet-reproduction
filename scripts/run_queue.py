@@ -22,6 +22,7 @@ from src.train import load_config, run_dir_name, run_experiment, validate_config
 REPO = Path(__file__).resolve().parents[1]
 HORIZONS = (96, 192, 336, 720)
 H8B8 = {"model.mlstm_num_heads": 8, "model.mlstm_qkv_block": 8}
+NO_AECCM = {"model.use_aeccm": False}
 
 
 def job(config, pred_len, seed=2023, tag="", evidence="primary_reproduction", sets=None):
@@ -40,6 +41,8 @@ def job_sets() -> dict[str, list[dict]]:
         "ett_rest": [job(f"configs/{c}.yaml", h) for c in ett[1:] for h in HORIZONS],
         # optional_experiment: 8 heads / block 8 (the Table 4 parameter hypothesis) on the remaining ETTh1 horizons, seed 2023
         "h8b8_rest": [job("configs/etth1.yaml", h, tag="h8b8", evidence="optional_experiment", sets=H8B8) for h in HORIZONS[1:]],
+        # optional_experiment: ablation A6, the paper's "w/o AECCM" variant (Table 6), ETTh1-96 seed 2023 (a few minutes)
+        "no_aeccm": [job("configs/etth1.yaml", 96, tag="no_aeccm", evidence="optional_experiment", sets=NO_AECCM)],
         # M9b: Weather (needs data/weather/weather.csv attached as a private dataset), primary seed only
         "weather": [job("configs/weather.yaml", h) for h in HORIZONS],
         # M9c: more seeds for ETTh2 (cheap: a few minutes per run)

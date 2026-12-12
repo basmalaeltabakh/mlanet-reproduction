@@ -34,6 +34,7 @@ class ModelConfig:
     mlstm_bias: bool = True
     mlstm_dropout: float = 0.4
     share_weights: bool = True                       # A1: False
+    use_aeccm: bool = True                           # A6 (paper Table 6, "w/o AECCM"): False
     aeccm_mode: str = "flat_reshape"                 # A3: "channel_split"
     aeccm_inplanes: int = 8
     aeccm_ratio: float = 0.5
@@ -65,7 +66,7 @@ class MLANet(nn.Module):
         self.pre = PyramidalRNNEmbedding(
             cfg.conv_windows, D, cfg.rnn_mix_temperature, cfg.pre_conv_channels, cfg.pre_mix_mode
         )
-        self.aeccm = AECCM(D, cfg.aeccm_inplanes, cfg.aeccm_ratio, cfg.aeccm_mode)
+        self.aeccm = AECCM(D, cfg.aeccm_inplanes, cfg.aeccm_ratio, cfg.aeccm_mode) if cfg.use_aeccm else None
 
         def make_mlstm() -> MLSTMLayer:
             return MLSTMLayer(
@@ -83,10 +84,13 @@ class MLANet(nn.Module):
         cfg = self.cfg
         x_n, stats = self.revin(x)                       # (B, L, N)
         x_e = self.pre(x_n)                              # (B, N, D)   one token per variate
-        a = self.aeccm(x_e)                              # (B, N, D)
+        a = self.aeccm(x_e) if self.aeccm is not None else None   # (B, N, D)
         second = self.mlstm if self.mlstm2 is None else self.mlstm2
 
-        m_o = self.mlstm(x_e) * a + x_e
+        m1 = self.mlstm(x_e)
+        if a is not None:
+            m1 = m1 * a                                  # AECCM output gates the first mLSTM pass
+        m_o = m1 + x_e
         l_o = self.norm(m_o)
         if cfg.wiring == "released":
             out = self.dropout(l_o + second(m_o) + x_e)  # 2nd mLSTM reads the pre-LayerNorm tensor

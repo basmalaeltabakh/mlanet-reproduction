@@ -154,3 +154,11 @@ def test_table4_matches_8x8_but_not_4x4_in_all_twelve_entries():
         m88 += round(a / 1e6, 2) == paper
         m44 += round(b / 1e6, 2) == paper
     assert (m88, m44) == (12, 0)    # evidence for H-17 only; it does NOT change the primary configuration
+
+
+def test_a6_without_aeccm_drops_only_the_aeccm_parameters():
+    m = MLANet(ModelConfig(use_aeccm=False, **ETTH))
+    assert m.aeccm is None
+    assert _n(ModelConfig(use_aeccm=False, **ETTH)) == _n(ModelConfig(**ETTH)) - 761
+    y = m.eval()(torch.randn(2, 720, 7))
+    assert y.shape == (2, 96, 7) and torch.isfinite(y).all()

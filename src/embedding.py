@@ -122,31 +122,35 @@ class PyramidalRNNEmbedding(nn.Module):
         """GRU final states of one chain, ordered coarsest -> finest, each ``(B, N, hid)``."""
         chain = self.chains[chain_idx]
         convs, grus = self.convs[chain_idx], self.grus[chain_idx]
+
+        # 1) bottom-up: each strided conv shortens the series by its kernel (fine -> coarse maps)
         maps = []
         h = x
         for conv in convs:
             h = conv(h)
             maps.append(h)
 
-        states = []
-        up = None
-        for j in range(len(chain) - 1, -1, -1):
-            if j == len(chain) - 1:
-                rnn_in = maps[j]
-                up = maps[j]
-            else:
-                ratio = chain[j + 1] // chain[j]
-                up = up.repeat_interleave(ratio, dim=-1)           # nearest-neighbour upsampling
-                missing = maps[j].shape[-1] - up.shape[-1]
-                if missing == 1:                                    # floor in strided convs: repeat last step
-                    up = torch.cat([up, up[..., -1:]], dim=-1)
-                elif missing != 0:
-                    raise ValueError(
-                        f"cannot align pyramid level {chain[j]}: upsampled {up.shape[-1]} vs conv {maps[j].shape[-1]}"
-                    )
-                rnn_in = up + maps[j]            # `up` keeps only the coarsest map (no accumulation), as released
-            _, hn = grus[j](rnn_in.permute(0, 2, 1))              # hn: (1, B*N, hid)
-            states.append(hn.reshape(batch, n_var, -1))
+        def gru_state(j: int, rnn_in: torch.Tensor) -> torch.Tensor:
+            _, hn = grus[j](rnn_in.permute(0, 2, 1))              # hn: (1, B*N, hid) = last hidden state
+            return hn.reshape(batch, n_var, -1)
+
+        # 2) top-down: the coarsest level reads its own map
+        top = len(chain) - 1
+        up = maps[top]
+        states = [gru_state(top, up)]
+
+        # 3) every finer level reads its own map + the upsampled coarser map
+        for j in range(top - 1, -1, -1):
+            up = up.repeat_interleave(chain[j + 1] // chain[j], dim=-1)   # nearest-neighbour upsampling
+            missing = maps[j].shape[-1] - up.shape[-1]
+            if missing == 1:                                    # floor in strided convs: repeat last step
+                up = torch.cat([up, up[..., -1:]], dim=-1)
+            elif missing != 0:
+                raise ValueError(
+                    f"cannot align pyramid level {chain[j]}: upsampled {up.shape[-1]} vs conv {maps[j].shape[-1]}"
+                )
+            # `up` keeps only the upsampled coarsest map (it does not accumulate finer levels), as released
+            states.append(gru_state(j, up + maps[j]))
         return states
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
