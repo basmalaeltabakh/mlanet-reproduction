@@ -108,7 +108,8 @@ Errors are reported as MSE and MAE on standardised data.
 **The argument.** Transformers struggle to represent causality and gradual evolution in time series, while classic RNNs struggle with long-range dependencies.
 The authors build a recurrent model around the **mLSTM** (the matrix-memory cell of xLSTM) and a convolution-and-attention module they call **AECCM**.
 
-**The claims we test.** (1) state-of-the-art accuracy on seven public datasets (ETTh1, ETTh2, ETTm1, ETTm2, Weather, Electricity, Traffic); (2) a small model (about 1.6 million parameters).
+**The paper's main claims.** (1) state-of-the-art accuracy on seven public datasets (ETTh1, ETTh2, ETTm1, ETTm2, Weather, Electricity, Traffic); (2) a small model (about 1.6 million parameters).
+We test the accuracy claim on the four ETT datasets (section 8 lists what was not run) and the size claim by counting parameters.
 
 **How the venue is rated.** *Knowledge-Based Systems* is listed in the first quartile (Q1) by the aggregators we checked; a 2025 Scopus rating on a university research portal gives CiteScore 13.7
 (other aggregators list about 12) and SJR between 1.75 and 1.93 depending on source and year. We could not verify a current Clarivate impact factor (the only figure found was for 2020, about 8.0).
@@ -133,14 +134,14 @@ The model receives a window of 720 rows and returns the next *H* rows for every 
 input window (B, 720, N)                       B = batch, N = number of variables
    |  RevIN: standardise every variable inside the window
    v
-Pyramidal RNN embedding (PRE): small GRUs at several window sizes, merged
-   |  -> one 512-number token per variable            (B, N, 512)
+Pyramidal RNN embedding (PRE): strided convolutions + small GRUs at several scales, merged
+   |  -> x: one 512-number token per variable         (B, N, 512)
    v
-AECCM: global-context gate that re-weights the token features
-   |
+x goes, in parallel, into two branches:
+   |  a     = AECCM(x)                                 global-context gate        (B, N, 512)
+   |  m     = mLSTM(x)                                 matrix-memory cell over the N tokens
    v
-mLSTM (matrix-memory cell), run over the N tokens
-   |  m_out = mLSTM(x) * a + x
+   |  m_out = m * a + x                                AECCM gates the mLSTM output, plus a residual
    |  out   = dropout( LayerNorm(m_out) + mLSTM(m_out) + x )      <- the SAME mLSTM weights are used twice
    v
 Linear 512 -> H   (one forecast vector per variable)
@@ -248,8 +249,9 @@ print("round-trip error                   :", (rv.denormalize(xn, stats) - raw).
 
 md(r'''
 ### 3.4 Pyramidal RNN embedding (PRE)
-The embedding turns each variable's 720 numbers into one 512-number token. It cuts the series into chains of windows of several sizes (for ETTh1: 24, 48, 72, 144 steps),
-runs a small GRU over each window, applies convolutions, and merges the scales from coarse to fine. The width of each GRU follows a rule from the released code, shown below.
+The embedding turns each variable's 720 numbers into one 512-number token. It works on several scales (for ETTh1: windows of 24, 48, 72 and 144 steps, grouped into the chains `[24, 72, 144]` and `[24, 48]`).
+Inside a chain, strided convolutions shorten the series step by step (720 -> 30 -> 10 -> 5 for chain `[24, 72, 144]`); a small GRU reads each of these maps and keeps its last hidden state.
+The scales are merged from coarse to fine (each finer map is added to the upsampled coarsest map), and all GRU states are concatenated and projected to 512 numbers. The width of each GRU follows a rule from the released code, shown below.
 
 *A finding from the implementation:* the released code multiplies each scale by a learnable "rate" passed through a softmax over a single element. That softmax is always 1, so the weights are constant and receive no gradient.
 We reproduce this as released (it is inert) and keep a configurable alternative for an ablation.
@@ -304,7 +306,7 @@ The layer wraps the cell in the structure used by the released code: an up-proje
 per-head scalar gates, head-wise normalisation, a learnable skip connection, a SiLU output gate and a down-projection with dropout 0.4.
 
 ### 3.6 AECCM
-AECCM is a global-context block in the style of GCNet: it pools the features into a context vector, transforms it with a small bottleneck, and uses the result to gate the tokens.
+AECCM is a global-context block in the style of GCNet: it pools the features into a context vector with attention weights, transforms it with two small bottleneck convolutions (1x1 and 3x3), and adds it back to its input. Its output then multiplies (gates) the output of the first mLSTM pass.
 In the released code it works on the embedding after a flat reshape, and its 3x3 convolution sees a 1x1 map, so only its centre weight matters. This differs from the paper's description (section 7).
 ''')
 
@@ -317,7 +319,7 @@ print("AECCM output:", tuple(a.shape), "| parameters:", n_params(ae))
 
 md(r'''
 ### 3.7 Putting it together
-The forward function is short. `m_o` and `l_o` are the names used in the explanation above; note that the second mLSTM call takes the tensor **before** LayerNorm (the `released` wiring).
+The forward function is short. `m_o` is `m_out` from the diagram in section 2 and `l_o` is `LayerNorm(m_out)`; note that the second mLSTM call takes the tensor **before** LayerNorm (the `released` wiring).
 The `fig1` option implements the paper's Figure 1 instead and is reserved for an ablation.
 ''')
 
@@ -337,7 +339,7 @@ md(r'''
 
 **Protocol (identical for every run).**
 - StandardScaler fitted on the **training rows only** (no leakage from validation or test).
-- Validation and test windows start 720 rows early, so every target step is predicted from a full look-back without touching earlier splits.
+- Validation and test windows start 720 rows early, so the first target step already has a full look-back. The look-back may reach into the previous split, but no target row ever does.
 - Adam, loss = MAE on the standardised scale, learning rate 1e-4 (5e-4 for Electricity), the `type3` schedule from the released scripts.
 - Early stopping on the **validation** MAE; the best checkpoint is reloaded and the test set is evaluated **once**.
 - Seeds: 2023 primary; ETTh1 also 2024 and 2025.
@@ -655,7 +657,8 @@ md(r'''
 - **Weather, Electricity and Traffic were not run.** The data was downloaded and validated (shapes and fingerprints in `data/DATASETS.md`) and the configurations exist, but the runs were not completed.
   Memory and time for Electricity (321 variables) and Traffic (862 variables) on a free GPU are unmeasured.
 - **One seed for ETTh2, ETTm1 and ETTm2.** The paper does not say how many runs its numbers average, so a single run is not a perfectly like-for-like comparison.
-- **No ablations** of the model parts (independent second mLSTM, Figure 1 wiring, channel-split AECCM, intended pyramid mixing) and no PRformer-style control. The code options exist; the runs were not made.
+- **No ablations** of the model parts (independent second mLSTM, Figure 1 wiring, channel-split AECCM, intended pyramid mixing, the paper's "without AECCM" variant) and no PRformer-style control.
+  The code options exist (`model.use_aeccm=false` is job set `no_aeccm`); the runs were not made.
 - **No side-by-side execution of the authors' own model.** Our checks against the released code are by reading it and by hand-computed counts, not by running it.
 - **Causes of the individual gaps are not identified.** They are reported, not explained.
 - **GPU runs are not bitwise deterministic**, and resuming a GPU run is not bit-identical to an uninterrupted one. The unit tests therefore run on the CPU.
@@ -697,7 +700,7 @@ md(r'''
 **References**
 - J. Jiang, B. Jiang, Y. Wang, D. Miao. *mLANet: An efficient recurrent neural network for long-term time series forecasting.* Knowledge-Based Systems 325 (2025) 113971.
 - M. Beck et al. *xLSTM: Extended Long Short-Term Memory.* 2024 (arXiv:2405.04517). Source of the mLSTM equations.
-- PRformer (pyramidal recurrent Transformer), the baseline whose pyramidal embedding mLANet reuses; its public repository was read for the embedding design.
+- Y. Yu et al. *PRformer: Pyramidal Recurrent Transformer for Multivariate Time Series Forecasting.* 2024 (arXiv:2408.10483). The baseline whose pyramidal embedding mLANet reuses; its public repository was read for the embedding design.
 - T. Kim et al. *Reversible Instance Normalization for accurate time-series forecasting against distribution shift.* ICLR 2022 (RevIN).
 - Y. Cao et al. *GCNet: Non-local networks meet squeeze-excitation networks and beyond.* 2019 (the global-context idea behind AECCM).
 - H. Zhou et al. *Informer: Beyond efficient transformer for long sequence time-series forecasting.* AAAI 2021 (the ETT datasets; cite this when using ETT).

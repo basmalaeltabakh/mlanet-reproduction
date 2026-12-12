@@ -23,6 +23,7 @@ CELLS = [
 | `JOB_SET` | what it runs | needs |
 |---|---|---|
 | `h8b8_rest` | 8 heads / block 8 on ETTh1 at 192, 336, 720 | ETT |
+| `no_aeccm` | ablation: ETTh1-96 without AECCM (paper Table 6), a few minutes | ETT |
 | `weather` | Weather, 4 horizons | `weather.csv` |
 | `etth2_seeds` | ETTh2 seeds 2024 and 2025, 4 horizons | ETT |
 | `electricity_96`, `traffic_96` | one probe run each, to measure time and GPU memory | `electricity.csv` / `traffic.csv` |

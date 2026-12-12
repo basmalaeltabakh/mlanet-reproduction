@@ -27,17 +27,17 @@ src/train.py: run_experiment(cfg)
 
 | File | Lines | What to say about it |
 |---|---|---|
-| `src/model.py` | 97 | `ModelConfig` (all hyper-parameters, one dataclass) and `MLANet`. The forward pass is 10 lines; read it first. |
+| `src/model.py` | 101 | `ModelConfig` (all hyper-parameters, one dataclass) and `MLANet`. The forward pass is about 15 lines; read it first. |
 | `src/revin.py` | 59 | Reversible instance normalisation. `normalize` returns the normalised tensor and the statistics; `denormalize` undoes it on the forecast. |
-| `src/embedding.py` | 162 | Pyramidal RNN embedding: `split_windows` (chains of window sizes), `gru_widths`, and the module that runs GRUs, convolutions and coarse-to-fine merging. |
+| `src/embedding.py` | 166 | Pyramidal RNN embedding: `split_windows` (chains of window sizes), `gru_widths`, and the module that runs strided convolutions, then a GRU on each map, merging coarse to fine. |
 | `src/mlstm.py` | 214 | `mlstm_recurrent` and `mlstm_parallel` (the cell maths), `BlockDiagLinear`, `CausalDepthwiseConv1d`, `HeadwiseLayerNorm`, `MLSTMCell`, `MLSTMLayer`. |
 | `src/aeccm.py` | 67 | The AECCM block (global-context pooling, bottleneck, gating). |
 | `src/data.py` | 111 | Split rules (`split_slices`), `WindowSet` (sliding windows), `load_dataset` (scaler fitted on train rows only). |
-| `src/train.py` | 280 | `lr_at`, `EarlyStopping`, `train_epoch`, `evaluate`, `run_experiment` (run directories, resume, metrics, evidence labels). |
+| `src/train.py` | 282 | `lr_at`, `EarlyStopping`, `train_epoch`, `evaluate`, `run_experiment` (run directories, resume, metrics, evidence labels). |
 | `src/metrics.py` | 28 | `MetricAccumulator`: exact MSE and MAE over all predicted values. |
 | `src/paper_results.py` | 12 | The paper's Table 3 numbers. Used only to print gaps; never in training or selection. |
 | `scripts/run.py` | 70 | Command line for one run. `--smoke` makes a tiny labelled test run. |
-| `scripts/run_queue.py` | 115 | Named job sets (`m7`, `etth1_all`, `ett_rest`, `h8b8_rest`, `weather`); skips finished runs, resumes unfinished ones, stops starting jobs after `--max-hours`. |
+| `scripts/run_queue.py` | 136 | Named job sets (`m7`, `etth1_all`, `ett_rest`, `h8b8_rest`, `no_aeccm`, `weather`, ...); skips finished runs, resumes unfinished ones, stops starting jobs after `--max-hours`. |
 | `scripts/aggregate.py` | 79 | Builds the mean ± std table against the paper from `runs/*/metrics.json`. |
 | `scripts/check_data.py` | 135 | Validates each dataset file (SHA-256, rows, columns, `OT` last, NaN, splits). |
 | `configs/*.yaml` | | One file per dataset; values copied from the authors' released scripts. |
@@ -49,8 +49,9 @@ Input `x`: shape `(B, 720, N)` (batch, look-back, variables). In `MLANet.forward
 
 1. `x_n, stats = self.revin(x)`: each variable is standardised inside its window; `stats` holds the mean and variance for later.
 2. `x_e = self.pre(x_n)`: the embedding turns each variable's 720 values into one 512-number token; shape `(B, N, 512)`.
-3. `a = self.aeccm(x_e)`: a gate of the same shape.
-4. `m_o = self.mlstm(x_e) * a + x_e`: the mLSTM reads the N tokens as a sequence; its output is multiplied by the gate and a residual is added.
+3. `a = self.aeccm(x_e)`: a gate of the same shape. AECCM and the first mLSTM both read `x_e` (in parallel, not one after the other).
+4. `m1 = self.mlstm(x_e)`, then `m1 = m1 * a` and `m_o = m1 + x_e`: the mLSTM reads the N tokens as a sequence; its output is multiplied by the gate and a residual is added.
+   With `use_aeccm=False` (ablation A6, the paper's "w/o AECCM") the multiplication is skipped: `m_o = mLSTM(x_e) + x_e`.
 5. `l_o = self.norm(m_o)`: LayerNorm.
 6. `out = dropout(l_o + self.mlstm(m_o) + x_e)`: the **same** `self.mlstm` is called a second time, on `m_o` (the tensor before LayerNorm); then three terms are summed.
 7. `y = self.head(out).transpose(1, 2)`: a linear layer maps 512 to the horizon H; shape `(B, H, N)`.
@@ -61,7 +62,8 @@ An LSTM keeps a vector as memory; the mLSTM keeps a **matrix** `C` and updates i
 The input gate is exponential, so a numerical stabiliser (a running maximum `m`) keeps it from overflowing. In training we use the equivalent **parallel** form (`mlstm_parallel`, xLSTM Eqs. 79 to 86) with a causal mask; `mlstm_recurrent` is the step-by-step form and a test checks they agree.
 
 ### The pyramidal embedding in three sentences
-The 720 time steps are cut into windows of several sizes (ETTh1: 24, 48, 72, 144). Small GRUs summarise each window, convolutions mix them, and the scales are merged from coarse to fine into one 512-number vector per variable.
+The window sizes (ETTh1: 24, 48, 72, 144) are grouped into chains (`[24, 72, 144]` and `[24, 48]`); strided convolutions shorten the 720 steps chain by chain (720 -> 30 -> 10 -> 5), and a small GRU reads each map and keeps its last hidden state.
+The scales are merged from coarse to fine (each finer map is added to the upsampled coarsest map), and the GRU states are concatenated and projected to one 512-number vector per variable.
 The released code also multiplies the scales by a learnable "rate" through a softmax over a single element, which is always 1, so that weighting is inert; we keep that as released.
 
 ## 4. Questions you are likely to be asked
@@ -118,7 +120,7 @@ Training on a laptop CPU takes about 66 seconds per ETTh1 epoch; a full run need
 After every epoch `last.pt` stores the model, optimiser, epoch, early-stopping state and random-number state. `--resume` continues from it; on CPU a resumed run reproduces an uninterrupted one exactly (tested). On GPU it is not bit-identical.
 
 **Q18. What did you not do?**
-Weather, Electricity and Traffic were not run (data validated, configs exist); ETTh2, ETTm1 and ETTm2 have one seed; no ablations; we did not execute the authors' own model side by side. All of this is stated in `docs/RESULTS_AND_DEVIATIONS.md` and in the notebook.
+Weather, Electricity and Traffic were not run (data validated, configs exist); ETTh2, ETTm1 and ETTm2 have one seed; no ablations (the options exist, e.g. job set `no_aeccm`); we did not execute the authors' own model side by side. All of this is stated in `docs/RESULTS_AND_DEVIATIONS.md` and in the notebook.
 
 **Q19. What would you do next?**
 Run Weather, then more seeds for horizon 720 to see whether the gap is run-to-run variation, then the 8/8 variant on all horizons and the ablations (independent second mLSTM, Figure 1 wiring, no AECCM).

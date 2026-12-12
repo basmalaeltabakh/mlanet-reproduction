@@ -27,6 +27,7 @@ Every component is described at four levels. **Only the "Primary reproduction" c
 | Output gate | `σ(W_o x)` | `SiLU(z)` (xLSTM block structure) | **= (2)** | – |
 | Wrapper | Fig. 2: pre-LN residual block | no pre-LN, no outer residual inside the layer (residual is in `Model`) | **= (2)** | – |
 | AECCM input | raw series `(B,N,L)→(B,C,N,L/C)` | embedding `(B,N,D)` flat `reshape` → `(B,8,N,D/8)` | **= (2)** `aeccm.mode="flat_reshape"` | A3: `aeccm.mode="channel_split"` — `(B,N,D)→(B,N,C,D/C)→permute→(B,C,N,D/C)` (our interpretation; paper's raw-series variant is under-specified) |
+| AECCM present | yes; Table 6 also reports a "w/o AECCM" variant | yes | **= (2)** `use_aeccm=true` | A6: `use_aeccm=false` — `m_out = mLSTM(x) + x` (AECCM removed, paper Table 6); job set `no_aeccm` |
 | AECCM 3×3 branch | "captures local time/feature dependencies" | acts on 1×1 context map | **= (2)** (kernel kept 3×3, padding 1) | – |
 | AECCM `ratio` / `inplanes` | 0.25 (script flag) | hard-coded 0.5 / 8 | **= (2)** 0.5 / 8 | – |
 | Residual wiring | Fig. 1 (ambiguous) | `LN(m_out)+mLSTM(m_out)+x` | **= (2)** `wiring="released"` | A2: `wiring="fig1"` — mLSTM#2 fed by `LN(m_out)`; final sum `m2 + m_out + x` (our reading of the figure) |
